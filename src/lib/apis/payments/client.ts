@@ -1,4 +1,4 @@
-import { BatchUploadSummary, Identity, PersonActiveEventsVm, Person, PersonRow, Response, SigninResponse, CreateOrderResponse, EventRow, Event, GetOrderInfo, EventPeople, EventPaymentsVm, SetEventPeoplePaidVm, AdminInfo, AppConfig, EventSummaryVm, SyncPersonResponse, UpdatePasswordResponse, GroupRow, Group, Course, CreateOrderCommand, StartJobResponse, GetJobsResponse, JobType, GetLogResponse, OuGroupRelationRow, OuGroupRelationPage, OuGroupRelation, PersonPaymentsVm } from "./models"
+import { BatchUploadSummary, Identity, PersonActiveEventsVm, Person, PersonRow, Response, SigninResponse, CreateOrderResponse, EventRow, Event, GetOrderInfo, EventPeople, EventPaymentsVm, SetEventPeoplePaidVm, AdminInfo, AppConfig, EventSummaryVm, SyncPersonResponse, UpdatePasswordResponse, GroupRow, Group, Course, CreateOrderCommand, StartJobResponse, GetJobsResponse, JobType, GetLogResponse, OuGroupRelationRow, OuGroupRelationPage, OuGroupRelation, PersonPaymentsVm, PayFreeAuthorizedEventsResult } from "./models"
 import { deleteJson, get, postJson, putJson, toFile } from "./baseclient"
 import { Selector } from "@/components/Selector"
 import { ApiResult } from "@/lib/hooks/useApiRequest"
@@ -552,6 +552,25 @@ export const setAllAuthorizedPaid = async (eventCode: string) => {
 export const setPayment = async (id: number, paid: boolean, quantity?: number) => {
     const response = await putJson(`${API_BASE_URL}/api/events/${id}/payment`, { paid, quantity });
     const data = await response.json() as Response<number>;
+    if (data.errors) {
+        data.errors = new Map(Object.entries(data.errors));
+    }
+    return data;
+}
+// Utilitat: als esdeveniments gratuïts a peu o amb transport, marca com a pagats els alumnes autoritzats.
+export const payFreeAuthorizedEvents = async (): Promise<Response<PayFreeAuthorizedEventsResult>> => {
+    const response = await postJson(`${API_BASE_URL}/api/utilities/pay-free-authorized-events`);
+    const data = await response.json() as Response<PayFreeAuthorizedEventsResult>;
+    if (data.errors) {
+        data.errors = new Map(Object.entries(data.errors));
+    }
+    return data;
+}
+
+// Previsualització: el mateix càlcul sense canviar res.
+export const previewPayFreeAuthorizedEvents = async (): Promise<Response<PayFreeAuthorizedEventsResult>> => {
+    const response = await get(`${API_BASE_URL}/api/utilities/pay-free-authorized-events/preview`);
+    const data = await response.json() as Response<PayFreeAuthorizedEventsResult>;
     if (data.errors) {
         data.errors = new Map(Object.entries(data.errors));
     }

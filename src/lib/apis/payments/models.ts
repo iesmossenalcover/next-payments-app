@@ -332,6 +332,27 @@ export interface PaymentSummary {
     paidPlaces: number
 }
 
+// Utilitat: marcar com a pagats els autoritzats dels esdeveniments gratuïts.
+export interface PaidFreeEventPerson {
+    eventCode: string,
+    eventName: string,
+    personName: string,
+    documentId: string,
+    groupName?: string,
+}
+
+export interface SkippedFreeEvent {
+    eventCode: string,
+    eventName: string,
+    reason: string,
+}
+
+export interface PayFreeAuthorizedEventsResult {
+    eventsReviewed: number,
+    paid: PaidFreeEventPerson[],
+    skippedEvents: SkippedFreeEvent[],
+}
+
 export interface SetEventPeoplePaidVm {
     // Marcats com a pagats.
     paid: number,
