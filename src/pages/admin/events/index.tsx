@@ -12,7 +12,6 @@ import useUser from "@/lib/hooks/useUser";
 import useDebounce from "@/lib/hooks/useDebounce";
 import { displayDate, displayTime, normalize, plainErrors } from "@/lib/utils";
 import { useApiRequest, useStartApiRequest } from "@/lib/hooks/useApiRequest";
-import Toggle from "@/components/Toggle";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 const tableHeaders = {
@@ -93,7 +92,6 @@ const DateTimeCell = ({ date }: { date: string }) => (
 );
 
 const Events = () => {
-    const [showAll, setShowAll] = useState(false);
     const { data: events, isLoading, executeRequest } = useApiRequest(getEventsView);
 
     const [codeFilter, setCodeFilter] = useState("");
@@ -106,8 +104,9 @@ const Events = () => {
     const hasFilters = codeFilter !== "" || nameFilter !== "" || typeFilter !== "";
 
     useEffect(() => {
-        executeRequest(showAll);
-    }, [showAll])
+        // Sempre tots els del curs (també els caducats): la taula ja és paginada i ordenada per data.
+        executeRequest(true);
+    }, [executeRequest])
 
     const rows = useMemo((): TableRow[] => {
         if (!events) return [];
@@ -159,10 +158,10 @@ const Events = () => {
                 alert("No s'ha pogut eliminar.")
             }
             else {
-                executeRequest(showAll);
+                executeRequest(true);
             }
         }
-    }, [executeRequest, showAll]);
+    }, [executeRequest]);
 
     const customRenderer = useMemo(() => ({
         code: (item: TableRow) => <span className="badge badge-gray font-mono">{item.code}</span>,
@@ -295,15 +294,8 @@ const Events = () => {
                     {hasFilters && <button className="btn btn-secondary" onClick={clearFilters}>Netejar</button>}
                 </div>
 
-                <div className="mb-4 flex items-center justify-between gap-4">
+                <div className="mb-4">
                     <p className="text-sm text-slate-500">{countText()}</p>
-                    <Toggle
-                        id="showAll"
-                        name="showAll"
-                        text="Mostrar tots"
-                        value={showAll}
-                        onToggled={setShowAll}
-                     />
                 </div>
 
                 {!events && isLoading ? <div className="flex justify-center py-16"><Spinner /></div> : listEvents()}
