@@ -1,6 +1,8 @@
 import { Container } from "@/components/layout/SideBar"
 import { JobType, exportPeopleGoogleWorkspace, exportWifiUsers, getJobs, startJob } from "@/lib/apis/payments"
-import { Job, JobStatus } from "@/lib/apis/payments/models";
+import { CopyGroupStatus, CopyUserGroupsResult, Job, JobStatus } from "@/lib/apis/payments/models";
+import { copyUserGroups } from "@/lib/apis/payments/client";
+import { useState } from "react";
 import { useApiRequest, useStartApiRequest } from "@/lib/hooks/useApiRequest";
 import { displayDateTime, plainErrors } from "@/lib/utils";
 import Link from "next/link";
@@ -58,6 +60,15 @@ const SyncPeopleToWorkspace = () => {
                 <h2 className="section-title">Wifi pròpia del centre</h2>
                 <p className="mb-5 mt-1 text-sm text-slate-500">Exporta els usuaris per donar-los d&apos;alta a la wifi.</p>
                 <ExportUsersWifi />
+            </section>
+
+            <section className="card mt-6 p-6">
+                <h2 className="section-title">Copiar grups d&apos;un usuari</h2>
+                <p className="mb-5 mt-1 text-sm text-slate-500">
+                    Afegeix el correu de destí als mateixos grups on és el correu d&apos;origen. Només els grups on l&apos;origen és membre
+                    directe (no els que hereta a través d&apos;un altre grup). S&apos;afegeix com a membre i no es treu de cap grup.
+                </p>
+                <CopyUserGroups />
             </section>
         </PageMain>
     )
@@ -142,6 +153,107 @@ const JobComponent = ({
             {renderLastJob()}
         </div>
     )
+}
+
+const copyStatusInfo: Record<CopyGroupStatus, { label: string, badge: string }> = {
+    [CopyGroupStatus.ToAdd]: { label: "S'hi afegirà", badge: "badge-brand" },
+    [CopyGroupStatus.Added]: { label: "Afegit", badge: "badge-green" },
+    [CopyGroupStatus.AlreadyMember]: { label: "Ja hi era", badge: "badge-gray" },
+    [CopyGroupStatus.Error]: { label: "Error", badge: "badge-red" },
+};
+
+const CopyUserGroups = () => {
+    const [source, setSource] = useState("");
+    const [target, setTarget] = useState("");
+    const [busy, setBusy] = useState<"preview" | "run">();
+    const [result, setResult] = useState<CopyUserGroupsResult>();
+    const [isPreview, setIsPreview] = useState(false);
+    const [errors, setErrors] = useState<Map<string, string[]>>();
+
+    const call = async (dryRun: boolean) => {
+        setBusy(dryRun ? "preview" : "run");
+        setErrors(undefined);
+        const response = await copyUserGroups(source.trim(), target.trim(), dryRun);
+        setBusy(undefined);
+        if (response.errors) {
+            setErrors(response.errors as Map<string, string[]>);
+            setResult(undefined);
+            return;
+        }
+        setResult(response.data);
+        setIsPreview(dryRun);
+    }
+
+    // Si es canvia algun correu, la previsualització ja no val.
+    const changeEmail = (setter: (v: string) => void, value: string) => {
+        setter(value);
+        if (isPreview) setResult(undefined);
+    }
+
+    const toAdd = result?.groups.filter(x => x.status === CopyGroupStatus.ToAdd).length ?? 0;
+    const canRun = isPreview && !!result && toAdd > 0;
+
+    const run = () => {
+        if (!result) return;
+        if (!confirm(`Afegir ${result.targetEmail} a ${toAdd} ${toAdd === 1 ? "grup" : "grups"}?`)) return;
+        call(false);
+    }
+
+    const fieldError = (key: string) => errors?.has(key) ? <p className="form-error">{(errors.get(key) as string[]).join(", ")}</p> : null;
+    const otherErrors = errors ? Array.from(errors.entries()).filter(([k]) => k !== "sourceEmail" && k !== "targetEmail").flatMap(([, v]) => v) : [];
+
+    return (
+        <div className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label className="form-label" htmlFor="copySource">Correu d&apos;origen</label>
+                    <input id="copySource" type="email" className="form-input" placeholder="origen@domini.cat" value={source}
+                        onChange={e => changeEmail(setSource, e.currentTarget.value)} />
+                    {fieldError("sourceEmail")}
+                </div>
+                <div>
+                    <label className="form-label" htmlFor="copyTarget">Correu de destí</label>
+                    <input id="copyTarget" type="email" className="form-input" placeholder="desti@domini.cat" value={target}
+                        onChange={e => changeEmail(setTarget, e.currentTarget.value)} />
+                    {fieldError("targetEmail")}
+                </div>
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row">
+                <button type="button" className="btn btn-secondary" disabled={!!busy || !source.trim() || !target.trim()} onClick={() => call(true)}>
+                    {busy === "preview" ? "Consultant…" : "Previsualitzar"}
+                </button>
+                <button type="button" className="btn btn-primary" disabled={!!busy || !canRun} onClick={run}>
+                    {busy === "run" ? "Copiant…" : "Copiar grups"}
+                </button>
+            </div>
+            {otherErrors.length > 0 && <p className="form-error">{otherErrors.join(", ")}</p>}
+
+            {result &&
+                <div className="space-y-3">
+                    <p className={`rounded-xl p-4 text-sm ring-1 ${isPreview ? "bg-sky-50 text-sky-900 ring-sky-200" : "bg-emerald-50 text-emerald-900 ring-emerald-200"}`}>
+                        {result.groups.length === 0
+                            ? <>{result.sourceEmail} no és membre directe de cap grup.</>
+                            : isPreview
+                                ? <><strong>Previsualització:</strong> {result.sourceEmail} és a {result.groups.length} {result.groups.length === 1 ? "grup" : "grups"}; {result.targetEmail} s&apos;afegirà a <strong>{toAdd}</strong>. Encara no s&apos;ha canviat res.</>
+                                : <>Fet: {result.targetEmail} s&apos;ha afegit a <strong>{result.groups.filter(x => x.status === CopyGroupStatus.Added).length}</strong> {result.groups.filter(x => x.status === CopyGroupStatus.Added).length === 1 ? "grup" : "grups"}.
+                                    {result.groups.some(x => x.status === CopyGroupStatus.Error) && " Alguns han donat error (vegeu la llista)."}</>}
+                    </p>
+                    {result.groups.length > 0 &&
+                        <ul className="divide-y divide-slate-100 rounded-lg ring-1 ring-slate-200">
+                            {result.groups.map(g => (
+                                <li key={g.groupEmail} className="flex flex-col gap-1 px-3 py-2 text-sm sm:flex-row sm:items-center sm:justify-between">
+                                    <span className="min-w-0">
+                                        <span className="block font-medium text-slate-900">{g.groupName}</span>
+                                        <span className="block break-all text-xs text-slate-500">{g.groupEmail}</span>
+                                        {g.error && <span className="block text-xs text-red-600">{g.error}</span>}
+                                    </span>
+                                    <span className={`badge ${copyStatusInfo[g.status].badge} self-start sm:self-center`}>{copyStatusInfo[g.status].label}</span>
+                                </li>
+                            ))}
+                        </ul>}
+                </div>}
+        </div>
+    );
 }
 
 const ExportUsersWifi = () => {
