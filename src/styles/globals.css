@@ -108,6 +108,8 @@
   @apply block w-full rounded-lg border-0 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-xs ring-1 ring-inset ring-slate-300 transition-shadow;
   @apply placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-inset focus:ring-brand-500;
   @apply disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500;
+  /* Filtre amb un valor diferent del per defecte: es destaca perquè es vegi que s'està filtrant. */
+  @apply data-active:bg-brand-50 data-active:font-medium data-active:text-brand-900 data-active:ring-2 data-active:ring-brand-400;
 }
 
 @utility form-hint {
