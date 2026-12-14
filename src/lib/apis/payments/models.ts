@@ -70,7 +70,9 @@ export interface PersonRow {
     groupId?: number,
     groupName?: string,
     amipa?: boolean,
-    academicRecordNumber?: number
+    academicRecordNumber?: number,
+    walkingAuthorization?: boolean,
+    transportAuthorization?: boolean
 }
 
 export interface PersonActiveEventsVm {
@@ -328,6 +330,48 @@ export interface PaymentSummary {
     notAuthorizedPaidCount: number
     // Places ocupades: suma de les quantitats pagades.
     paidPlaces: number
+}
+
+// Copiar els grups de Google d'un correu a un altre.
+export enum CopyGroupStatus {
+    ToAdd = 0,
+    Added = 1,
+    AlreadyMember = 2,
+    Error = 3,
+}
+
+export interface CopyGroupResult {
+    groupEmail: string,
+    groupName: string,
+    status: CopyGroupStatus,
+    error?: string,
+}
+
+export interface CopyUserGroupsResult {
+    sourceEmail: string,
+    targetEmail: string,
+    groups: CopyGroupResult[],
+}
+
+// Utilitat: marcar com a pagats els autoritzats dels esdeveniments gratuïts.
+export interface PaidFreeEventPerson {
+    eventCode: string,
+    eventName: string,
+    personName: string,
+    documentId: string,
+    groupName?: string,
+}
+
+export interface SkippedFreeEvent {
+    eventCode: string,
+    eventName: string,
+    reason: string,
+}
+
+export interface PayFreeAuthorizedEventsResult {
+    eventsReviewed: number,
+    paid: PaidFreeEventPerson[],
+    skippedEvents: SkippedFreeEvent[],
 }
 
 export interface SetEventPeoplePaidVm {

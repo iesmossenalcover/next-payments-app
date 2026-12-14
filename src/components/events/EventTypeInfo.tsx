@@ -36,6 +36,19 @@ const shortLabels: Record<EventType, string> = {
     [EventType.Other]: "Altres",
 };
 
+export const summaryLabels: Record<EventType, { done: string, pending: string }> = {
+    [EventType.Walking]: { done: "Pot participar", pending: "No pot participar" },
+    [EventType.Transport]: { done: "Pot participar", pending: "No pot participar" },
+    [EventType.Trip]: { done: "Pot participar", pending: "No pot participar" },
+    [EventType.Workshop]: { done: "Pot participar", pending: "No pot participar" },
+    [EventType.Other]: { done: "Pot participar", pending: "No pot participar" },
+};
+
+const defaultSummaryLabels = { done: "Pagat", pending: "No Pagat" };
+
+export const getSummaryLabels = (type?: EventType) =>
+    (type !== undefined && type !== null && summaryLabels[type]) || defaultSummaryLabels;
+
 export const EventTypeBadge = ({ type }: { type?: EventType }) => {
     if (type === undefined || type === null) return null;
     return <span className="badge badge-gray">{shortLabels[type]}</span>;

@@ -262,7 +262,7 @@ const EventPaymentsComp = () => {
                     <section className="card overflow-hidden">
                         <h3 className="flex items-center gap-2 border-b border-slate-200 px-5 py-4 font-semibold text-slate-900">
                             <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                            Pagats
+                            Pagat
                             <span className="badge badge-green">{data.summary.totalPaidCount}</span>
                         </h3>
                         <ul className="divide-y divide-slate-100">
@@ -273,7 +273,7 @@ const EventPaymentsComp = () => {
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-slate-200 px-5 py-4">
                             <h3 className="flex items-center gap-2 font-semibold text-slate-900">
                                 <span className="h-2 w-2 rounded-full bg-red-500" />
-                                No Pagats
+                                No Pagat
                                 <span className="badge badge-red">{unpaidCount}</span>
                             </h3>
                             <SetAllAuthorizedPaid

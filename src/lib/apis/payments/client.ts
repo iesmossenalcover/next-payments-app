@@ -1,4 +1,4 @@
-import { BatchUploadSummary, Identity, PersonActiveEventsVm, Person, PersonRow, Response, SigninResponse, CreateOrderResponse, EventRow, Event, GetOrderInfo, EventPeople, EventPaymentsVm, SetEventPeoplePaidVm, AdminInfo, AppConfig, EventSummaryVm, SyncPersonResponse, UpdatePasswordResponse, GroupRow, Group, Course, CreateOrderCommand, StartJobResponse, GetJobsResponse, JobType, GetLogResponse, OuGroupRelationRow, OuGroupRelationPage, OuGroupRelation, PersonPaymentsVm, EventRequest, EventRequestData, EventRequestStatus, EventRequestSummary, CalendarItem, GroupPerson, CreateEventFromRequestResult } from "./models"
+import { BatchUploadSummary, Identity, PersonActiveEventsVm, Person, PersonRow, Response, SigninResponse, CreateOrderResponse, EventRow, Event, GetOrderInfo, EventPeople, EventPaymentsVm, SetEventPeoplePaidVm, AdminInfo, AppConfig, EventSummaryVm, SyncPersonResponse, UpdatePasswordResponse, GroupRow, Group, Course, CreateOrderCommand, StartJobResponse, GetJobsResponse, JobType, GetLogResponse, OuGroupRelationRow, OuGroupRelationPage, OuGroupRelation, PersonPaymentsVm, EventRequest, EventRequestData, EventRequestStatus, EventRequestSummary, CalendarItem, GroupPerson, CreateEventFromRequestResult, PayFreeAuthorizedEventsResult, CopyUserGroupsResult } from "./models"
 import { deleteJson, get, postJson, putJson, toFile } from "./baseclient"
 import { Selector } from "@/components/Selector"
 import { ApiResult } from "@/lib/hooks/useApiRequest"
@@ -627,3 +627,32 @@ export const getEventRequestGroupPeople = async (groupId: number): Promise<Group
     const response = await get(`${API_BASE_URL}/api/event-requests/groups/${groupId}/people`);
     return response.ok ? await response.json() as GroupPerson[] : [];
 }
+
+// Llegeix la resposta d'un endpoint que retorna Response<T>. Si el servidor respon un error sense JSON
+// (404 perquè l'endpoint no existeix en aquella versió, 401/403 sense permís, 500...) retorna un error llegible.
+const readResponse = async <T,>(response: globalThis.Response): Promise<Response<T>> => {
+    const text = await response.text();
+    if (!response.ok && !text) {
+        const message = response.status === 404 ? "Aquesta funcionalitat no existeix al servidor (cal desplegar la versió nova del backend)."
+            : response.status === 401 || response.status === 403 ? "No tens permís per fer aquesta acció."
+                : `Error del servidor (${response.status}).`;
+        return { errors: new Map([["", [message]]]) } as unknown as Response<T>;
+    }
+    const data = JSON.parse(text) as Response<T>;
+    if (data.errors) {
+        data.errors = new Map(Object.entries(data.errors));
+    }
+    return data;
+}
+
+// Utilitat: als esdeveniments gratuïts a peu o amb transport, marca com a pagats els alumnes autoritzats.
+export const payFreeAuthorizedEvents = async (): Promise<Response<PayFreeAuthorizedEventsResult>> =>
+    readResponse<PayFreeAuthorizedEventsResult>(await postJson(`${API_BASE_URL}/api/utilities/pay-free-authorized-events`));
+
+// Previsualització: el mateix càlcul sense canviar res.
+export const previewPayFreeAuthorizedEvents = async (): Promise<Response<PayFreeAuthorizedEventsResult>> =>
+    readResponse<PayFreeAuthorizedEventsResult>(await get(`${API_BASE_URL}/api/utilities/pay-free-authorized-events/preview`));
+
+// Copia a targetEmail els grups de Google dels quals sourceEmail és membre directe. dryRun = previsualització.
+export const copyUserGroups = async (sourceEmail: string, targetEmail: string, dryRun: boolean): Promise<Response<CopyUserGroupsResult>> =>
+    readResponse<CopyUserGroupsResult>(await postJson(`${API_BASE_URL}/api/googleworkspace/groups/copy`, { sourceEmail, targetEmail, dryRun }));
