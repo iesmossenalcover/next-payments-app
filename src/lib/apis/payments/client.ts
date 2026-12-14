@@ -1,4 +1,4 @@
-import { BatchUploadSummary, Identity, PersonActiveEventsVm, Person, PersonRow, Response, SigninResponse, CreateOrderResponse, EventRow, Event, GetOrderInfo, EventPeople, EventPaymentsVm, SetEventPeoplePaidVm, AdminInfo, AppConfig, EventSummaryVm, SyncPersonResponse, UpdatePasswordResponse, GroupRow, Group, Course, CreateOrderCommand, StartJobResponse, GetJobsResponse, JobType, GetLogResponse, OuGroupRelationRow, OuGroupRelationPage, OuGroupRelation, PersonPaymentsVm, EventRequest, EventRequestData, EventRequestStatus, EventRequestSummary, CalendarItem, GroupPerson, CreateEventFromRequestResult, PayFreeAuthorizedEventsResult, CopyUserGroupsResult } from "./models"
+import { BatchUploadSummary, Identity, PersonActiveEventsVm, Person, PersonRow, Response, SigninResponse, CreateOrderResponse, EventRow, Event, GetOrderInfo, EventPeople, EventPaymentsVm, SetEventPeoplePaidVm, AdminInfo, AppConfig, EventSummaryVm, SyncPersonResponse, UpdatePasswordResponse, GroupRow, Group, GroupType, GroupTypeRow, Course, CreateOrderCommand, StartJobResponse, GetJobsResponse, JobType, GetLogResponse, OuGroupRelationRow, OuGroupRelationPage, OuGroupRelation, PersonPaymentsVm, EventRequest, EventRequestData, EventRequestStatus, EventRequestSummary, CalendarItem, GroupPerson, CreateEventFromRequestResult, PayFreeAuthorizedEventsResult, CopyUserGroupsResult } from "./models"
 import { deleteJson, get, postJson, putJson, toFile } from "./baseclient"
 import { Selector } from "@/components/Selector"
 import { ApiResult } from "@/lib/hooks/useApiRequest"
@@ -353,6 +353,37 @@ export const getGroupById = async (id: number): Promise<ApiResult<Group>> => {
     }
     return data;
 }
+
+// Group types
+export const getGroupTypesSelector = async (): Promise<Selector> => {
+    const response = await get(`${API_BASE_URL}/api/group-types/selector`);
+    if (response.ok) {
+        return await response.json() as Selector
+    }
+
+    throw new Error();
+}
+
+export const getGroupTypesView = async (): Promise<GroupTypeRow[]> => {
+    const response = await get(`${API_BASE_URL}/api/group-types`);
+    if (response.ok) {
+        return await response.json() as GroupTypeRow[]
+    }
+
+    return [];
+}
+
+export const getGroupTypeById = async (id: number): Promise<Response<GroupType>> =>
+    readResponse<GroupType>(await get(`${API_BASE_URL}/api/group-types/${id}`));
+
+export const createGroupType = async (groupType: GroupType): Promise<Response<number>> =>
+    readResponse<number>(await postJson(`${API_BASE_URL}/api/group-types`, groupType));
+
+export const updateGroupType = async (groupType: GroupType): Promise<Response<number>> =>
+    readResponse<number>(await putJson(`${API_BASE_URL}/api/group-types/${groupType.id}`, groupType));
+
+export const deleteGroupType = async (id: number): Promise<Response<number>> =>
+    readResponse<number>(await deleteJson(`${API_BASE_URL}/api/group-types/${id}`));
 
 // Events
 export const getEventsView = async (showAll: boolean): Promise<EventRow[]> => {

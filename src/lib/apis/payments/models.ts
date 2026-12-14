@@ -172,6 +172,21 @@ export interface Group {
     id: number,
     name: string,
     description?: string,
+    groupTypeId?: number | null,
+}
+
+export interface GroupType {
+    id: number,
+    name: string,
+    description?: string,
+}
+
+export interface GroupTypeRow {
+    id: number,
+    name: string,
+    description?: string,
+    // Nombre de grups d'aquest tipus.
+    groups: number,
 }
 
 export interface Person {
@@ -217,6 +232,8 @@ export interface GroupRow {
     id: number,
     name: string,
     description: string,
+    groupTypeId?: number,
+    groupTypeName?: string,
 }
 
 export interface AdminInfo {

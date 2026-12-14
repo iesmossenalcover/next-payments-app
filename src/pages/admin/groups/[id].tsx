@@ -30,6 +30,7 @@ const Update = () => {
             id: parseInt(id as string),
             name: formData.get("name") as string,
             description: formData.get("description") as string,
+            groupTypeId: formData.get("groupTypeId") ? Number(formData.get("groupTypeId")) : null,
         };
 
         const ok = await updateGroupRequest(g);

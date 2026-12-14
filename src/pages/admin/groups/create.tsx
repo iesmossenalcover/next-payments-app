@@ -28,6 +28,7 @@ const Create = () => {
             id: 0,
             name: formData.get("name") as string,
             description: formData.get("description") as string,
+            groupTypeId: formData.get("groupTypeId") ? Number(formData.get("groupTypeId")) : null,
         };
         submit(g);
     }

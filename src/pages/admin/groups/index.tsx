@@ -14,6 +14,7 @@ import useUser from "@/lib/hooks/useUser";
 const tableHeaders = {
     id: "Id",
     name: "Nom",
+    type: "Tipus",
     description: "Descripció",
     actions: "Accions",
 };
@@ -21,6 +22,7 @@ const tableHeaders = {
 interface TableRow {
     id: number,
     name: string,
+    type?: string,
     description: string,
     actions: string,
 };
@@ -53,6 +55,7 @@ const Groups = () => {
             return {
                 id: x.id,
                 name: x.name,
+                type: x.groupTypeName,
                 description: x.description,
                 actions: ""
             };
@@ -61,6 +64,7 @@ const Groups = () => {
 
     const customRenderer = {
         name: (item: TableRow) => <span className="font-medium text-slate-900">{item.name}</span>,
+        type: (item: TableRow) => item.type ? <span className="badge badge-brand">{item.type}</span> : <span className="text-slate-400">-</span>,
         actions: (item: TableRow) => {
             return (
                 <div className="flex justify-end gap-1">
@@ -95,10 +99,12 @@ const Groups = () => {
                     tableClass='data-table'
                     visibleFields={canEdit ? [
                         "name",
+                        "type",
                         "description",
                         "actions"
                     ] : [
                         "name",
+                        "type",
                         "description"
                     ]}
                 />
@@ -119,14 +125,17 @@ const Groups = () => {
                 <PageHeader
                     title="Grups"
                     subtitle="Grups d'alumnes del centre"
-                    actions={canEdit &&
+                    actions={canEdit && <>
+                        <Link className='btn btn-secondary' href="/admin/group-types">
+                            Tipus de grup
+                        </Link>
                         <Link className='btn btn-primary' href="/admin/groups/create">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="h-4 w-4">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
                             </svg>
                             Nou grup
                         </Link>
-                    } />
+                    </>} />
 
                 {listGroups()}
             </PageMain>
